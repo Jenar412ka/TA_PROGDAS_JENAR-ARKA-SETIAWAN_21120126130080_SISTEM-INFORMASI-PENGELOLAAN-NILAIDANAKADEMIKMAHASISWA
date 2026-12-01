@@ -177,7 +177,7 @@ class Sistem:
         if not self.cek_data(d[0]):
             return messagebox.showerror("Error", "Mahasiswa tidak ditemukan!")
         self.cursor.execute("UPDATE mahasiswa SET nama=?, email=?, gender=?, kontak=?, kota=?, fakultas=?, prodi=? WHERE nim=?", 
-                           (d[1:] + d[0],))
+                           (d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[0]))
         self.conn.commit()
         self.load_tree()
         messagebox.showinfo("Sukses", "Data berhasil diupdate!")
