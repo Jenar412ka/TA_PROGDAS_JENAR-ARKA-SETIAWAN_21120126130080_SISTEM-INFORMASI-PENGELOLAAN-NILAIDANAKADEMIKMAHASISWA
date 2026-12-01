@@ -15,6 +15,7 @@ class Sistem:
         self.vars()
         self.init_db()
         self.create_widgets()
+        self.load_tree()
         
     # ==== DataBase ====
     def vars(self):
@@ -26,6 +27,7 @@ class Sistem:
         self.kota = tk.StringVar()
         self.fakultas = tk.StringVar()
         self.prodi = tk.StringVar()
+        self.nilai = tk.StringVar()
         self.cari = tk.StringVar()
         self.matkul_var = tk.StringVar()
         
@@ -46,10 +48,10 @@ class Sistem:
             """)
         self.cursor.execute("""
                 CREATE TABLE IF NOT EXISTS nilai (
-                    nim TEXT PRIMARY KEY,
+                    nim TEXT,
                     matkul TEXT,
                     nilai REAL,
-                    PRIMARY KEY (nim, matkul),
+                    PRIMARY KEY(nim, matkul)
                 )
             """)
         self.conn.commit()
@@ -97,12 +99,12 @@ class Sistem:
         def button(text, color, x, cmd):
             tk.Button(self.root, text=text, bg=color, fg="white", font=("Arial", 11, "bold"), cursor="hand2", bd=0,
                       command=cmd, activebackground=color, activeforeground="white"
-                      ).place(x=x, y=320, width=82, height=29)
+                      ).place(x=x, y=200, width=82, height=29)
             
-        button("Simpan", "#4eef76", 113, self.simpan)
-        button("Reset", "#2da5dc", 203, self.reset)
-        button("Hapus", "#f54242", 293, self.hapus)
-        button("Clear", "#474746", 383, self.clear)
+        button("Simpan", "#4eef76", 43, self.simpan)
+        button("Update", "#2da5dc", 173, self.update)
+        button("Hapus", "#f54242", 303, self.hapus)
+        button("Reset", "#474746", 433, self.reset)
         
         # Panel Kanan: Cari
         label("NIM", 542, 68) 
@@ -111,7 +113,7 @@ class Sistem:
                   , fg="white", font=("Arial", 11, "bold"), cursor="hand2", bd=0).place(x=803, y=68, width=90, height=22)
         
         # Panel Kanan: Input Nilai
-        label("Mata Kuliah", 542, 98)
+        label("Mata Kuliah", 541, 98)
         ttk.Combobox(self.root, textvariable=self.matkul_var, values=MATKUL
                     ).place(x=542, y=118, width=170, height=22)
         label("Nilai", 725, 98)
@@ -121,11 +123,11 @@ class Sistem:
         tk.Button(self.root, text="Hapus Nilai", command=self.hapus_nilai, bg="#f54242"
                   , fg="white", font=("Arial", 9, "bold"), cursor="hand2", bd=0).place(x=797, y=148, width=96, height=24)
         
-        label("Daftar Nilai", 542, 158)
+        tk.Label(self.root, text="Daftar Nilai", bg="#f0f0f0", font=("Arial", 30, "bold")).place(x=570, y=190)
         
-        # Tabel Nilai
+        # Treeview Nilai
         frame = tk.Frame(self.root, bg="#f0f0f0")
-        frame.place(x=542, y=178, width=352, height=245)
+        frame.place(x=30, y=250, width=840, height=180)
         self.tree = ttk.Treeview(frame, columns=("Nama", "NIM"), show="tree headings")
         self.tree.heading("#0", text="Nama")
         self.tree.heading("#1", text="NIM")
@@ -143,24 +145,148 @@ class Sistem:
         
     # ==== Main Program ====
     def data(self):
-        return {
-            "nim": self.nim.get().strip(),
-            "nama": self.nama.get().strip(),
-            "email": self.email.get().strip(),
-            "gender": self.gender.get(),
-            "kontak": self.kontak.get().strip(),
-            "kota": self.kota.get().strip(),
-            "fakultas": self.fakultas.get().strip(),
-            "prodi": self.prodi.get().strip()
-        }
+        return (
+            self.nim.get().strip(),
+            self.nama.get().strip(),
+            self.email.get().strip(),
+            self.gender.get(),
+            self.kontak.get().strip(),
+            self.kota.get().strip(),
+            self.fakultas.get().strip(),
+            self.prodi.get().strip()
+        )
 
     def cek_data(self, nim):
         return self.cursor.execute("SELECT 1 FROM mahasiswa WHERE nim=?", 
                                    (nim,)).fetchone() is not None
         
     # ==== CRUD Mahasiswa ==== 
-    def save(self):
+    def simpan(self):
+        d = self.data()
+        if not d[0] or not d[1]:
+            return messagebox.showerror("Error", "NIM dan Nama harus diisi!")
+        if self.cek_data(d[0]):
+            return messagebox.showerror("Error", "NIM sudah ada!")
+        self.cursor.execute("Insert INTO mahasiswa VALUES(?,?,?,?,?,?,?,?)", d)
+        self.conn.commit()
+        self.load_tree()
+        messagebox.showinfo("Sukses", "Data berhasil disimpan!")
         
+    def update(self):
+        d = self.data()
+        if not self.cek_data(d[0]):
+            return messagebox.showerror("Error", "Mahasiswa tidak ditemukan!")
+        self.cursor.execute("UPDATE mahasiswa SET nama=?, email=?, gender=?, kontak=?, kota=?, fakultas=?, prodi=? WHERE nim=?", 
+                           (d[1:] + d[0],))
+        self.conn.commit()
+        self.load_tree()
+        messagebox.showinfo("Sukses", "Data berhasil diupdate!")
+        
+    def hapus(self):
+        r = self.nim.get().strip()
+        if not self.cek_data(r):
+            return messagebox.showerror("Error", "Mahasiswa tidak ditemukan!")
+        if messagebox.askyesno("Konfirmasi", "Apakah Anda yakin ingin menghapus data ini?"):
+            self.cursor.execute("DELETE FROM nilai WHERE nim=?", (r,))
+            self.cursor.execute("DELETE FROM mahasiswa WHERE nim=?", (r,))
+            self.conn.commit()
+            self.reset()
+            self.load_tree()
+            messagebox.showinfo("Sukses", "Data berhasil dihapus!")
+            
+    def reset(self):
+        for v in [self.nim, self.nama, self.email, self.gender, self.kontak, 
+                  self.kota, self.fakultas, self.prodi, self.cari, self.matkul_var, 
+                  self.nilai]:
+            v.set("")
+        self.gender.set("Pilih")
+        
+    def fill(self, nim):
+        row = self.cursor.execute("SELECT * FROM mahasiswa WHERE nim=?", 
+                                  (nim,)).fetchone()
+        if not row:
+            return False
+        self.nim.set(row[0])
+        self.nama.set(row[1])
+        self.email.set(row[2])
+        self.gender.set(row[3])
+        self.kontak.set(row[4])
+        self.kota.set(row[5])
+        self.fakultas.set(row[6])
+        self.prodi.set(row[7])
+        return True
+    
+    def cari_data(self):
+        r = self.cari.get().strip()
+        if self.fill(r):
+            self.tree.item(r, open=True)
+            self.tree.selection_set(r)
+            self.tree.see(r)
+        else:
+            messagebox.showerror("Error", "Mahasiswa tidak ditemukan!")
+            
+    # ===== Nilai =====
+    def simpan_nilai(self):
+        d = self.data()
+        matkul = self.matkul_var.get().strip()
+        if not d[0] or not d[1]:
+            return messagebox.showerror("Error", "NIM dan Nama harus diisi dulu!")
+        if not matkul:
+            return messagebox.showerror("Error", "Pilih Mata Kuliah")
+        try:
+            score = float(self.nilai.get().replace(",", "."))
+            if not (0 <= score <= 100):
+                raise ValueError
+        except ValueError:
+            return messagebox.showerror("Error", "Nilai harus berupa angka antara 0 dan 100!")
+        
+        if not self.cek_data(d[0]):
+            self.cursor.execute("INSERT INTO mahasiswa VALUES(?,?,?,?,?,?,?,?)", d)
+        self.cursor.execute("INSERT OR REPLACE INTO nilai VALUES(?,?,?)", (d[0], matkul, score))
+        self.conn.commit()
+        self.load_tree()
+        self.tree.item(d[0], open=True)
+        self.matkul_var.set("")
+        self.nilai.set("")
+        
+    def hapus_nilai(self):
+        sel = self.tree.focus()
+        if "|" not in sel or sel.endswith("|avg"):
+            return messagebox.showerror("Error", "Pilih nilai yang ingin dihapus!")
+        nim, matkul = sel.split("|", 1)
+        self.cursor.execute("DELETE FROM nilai WHERE nim=? AND matkul=?", (nim, matkul))
+        self.conn.commit()
+        self.load_tree()
+        self.tree.item(nim, open=True)
+        
+    # ==== Treeview ====
+    def load_tree(self):
+        opened = {i for i in self.tree.get_children() 
+                  if self.tree.item(i, "open")}
+        self.tree.delete(*self.tree.get_children())
+        for nim, nama in self.cursor.execute(
+            "SELECT nim, nama FROM mahasiswa ORDER BY nama").fetchall():
+            self.tree.insert("", tk.END, iid=nim, text=nama, 
+                             values=(nim, ""), open=nim in opened)
+            nilai = self.cursor.execute(
+                "SELECT matkul, nilai FROM nilai WHERE nim=? ORDER BY matkul", 
+                (nim,)).fetchall()
+            for matkul, score in nilai:
+                self.tree.insert(nim, tk.END, iid=f"{nim}|{matkul}", 
+                                 text="   "  + matkul, values=("", f"{score:g}"))
+            if nilai:
+                avg = sum(score for _, score in nilai) / len(nilai)
+                self.tree.insert(nim, tk.END, iid=f"{nim}|avg", 
+                                 text="   Rata-rata", values=("", f"{avg:.2f}"),
+                                 tags=("avg",))
+                
+    def on_click(self, event):
+        item = self.tree.identify_row(event.y)
+        if not item or "|" in item:
+            return
+        if "indicator" not in self.tree.identify_element(event.x, event.y):
+            self.tree.item(item, open=not self.tree.item(item, "open"))
+            self.fill(item)
 
 if __name__ == "__main__":
     root = tk.Tk()
