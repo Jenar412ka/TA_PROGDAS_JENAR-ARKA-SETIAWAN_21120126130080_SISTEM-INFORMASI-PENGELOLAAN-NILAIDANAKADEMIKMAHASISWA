@@ -25,7 +25,7 @@ class Sistem:
         self.gender = tk.StringVar(value="Pilih")
         self.kontak = tk.StringVar()
         self.kota = tk.StringVar()
-        self.fakultas = tk.StringVar()
+        self.fakultas = tk.StringVar(value="Pilih")
         self.prodi = tk.StringVar()
         self.nilai = tk.StringVar()
         self.cari = tk.StringVar()
@@ -59,7 +59,7 @@ class Sistem:
     # ===== UI =====
     def create_widgets(self):
         # Judul
-        tk.Label(self.root, text="Sistem Informasi Akademik", font=("Arial", 16, "bold"), bg="#030acc", fg="white"
+        tk.Label(self.root, text="Sistem Informasi Akademik UNDIP", font=("Arial", 16, "bold"), bg="#030acc", fg="white"
                 ).place(x=0, y=8, width=900, height=26)
         
         # Label
@@ -88,7 +88,10 @@ class Sistem:
         label("Kota", 273, 68)
         entry(self.kota, 360, 70, 150)
         label("Fakultas", 273, 98)
-        entry(self.fakultas, 360, 100, 150)
+        ttk.Combobox(self.root, textvariable=self.fakultas, values=("Pilih", "Teknik", "Ekonomi dan  Bisnis", "Hukum", "Kedokteran", "Ilmu Budaya",
+                                                                    "Ilmu Sosial dan Ilmu Politik", "Kesehatan Masyarakat", "Perikanan dan Ilmu Kelautan",
+                                                                    "Peternakan dan Pertanian", "Psikologi", "Sains dan Matematika", "Vokasi", "Pasca Sarjana"), state="readonly",
+            font=("Arial", 10, "bold"), justify="center").place(x=360, y=100, width=150, height=22)
         label("Prodi", 273, 128)
         entry(self.prodi, 360, 130, 150)
         label("Gender", 273, 158)
@@ -128,13 +131,17 @@ class Sistem:
         # Treeview Nilai
         frame = tk.Frame(self.root, bg="#f0f0f0")
         frame.place(x=30, y=250, width=840, height=180)
-        self.tree = ttk.Treeview(frame, columns=("Nama", "NIM"), show="tree headings")
+        self.tree = ttk.Treeview(frame, columns=("Nama", "NIM", "Email", "Kontak"), show="tree headings")
         self.tree.heading("#0", text="Nama")
         self.tree.heading("#1", text="NIM")
         self.tree.heading("#2", text="Nilai")
-        self.tree.column("#0", width=170, anchor="center")
+        self.tree.heading("#3", text="Email")
+        self.tree.heading("#4", text="Kontak")
+        self.tree.column("#0", width=150, anchor="center")
         self.tree.column("#1", width=80, anchor="center")
         self.tree.column("#2", width=70, anchor="center")
+        self.tree.column("#3", width=150, anchor="center")
+        self.tree.column("#4", width=100, anchor="center")
         self.tree.tag_configure("avg", background="#f0f0f0",
                                 font=("Arial", 9, "bold"))
         sb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
@@ -261,24 +268,34 @@ class Sistem:
         
     # ==== Treeview ====
     def load_tree(self):
-        opened = {i for i in self.tree.get_children() 
-                  if self.tree.item(i, "open")}
+        opened = {i for i in self.tree.get_children()
+                 if self.tree.item(i, "open")}
         self.tree.delete(*self.tree.get_children())
-        for nim, nama in self.cursor.execute(
-            "SELECT nim, nama FROM mahasiswa ORDER BY nama").fetchall():
-            self.tree.insert("", tk.END, iid=nim, text=nama, 
-                             values=(nim, ""), open=nim in opened)
+        for nim, nama, email, kontak in self.cursor.execute(
+                "SELECT nim, nama, email, kontak FROM mahasiswa ORDER BY nama").fetchall():
+
             nilai = self.cursor.execute(
-                "SELECT matkul, nilai FROM nilai WHERE nim=? ORDER BY matkul", 
+                "SELECT matkul, nilai FROM nilai WHERE nim=? ORDER BY matkul",
                 (nim,)).fetchall()
-            for matkul, score in nilai:
-                self.tree.insert(nim, tk.END, iid=f"{nim}|{matkul}", 
-                                 text="   "  + matkul, values=("", f"{score:g}"))
+
             if nilai:
-                avg = sum(score for _, score in nilai) / len(nilai)
-                self.tree.insert(nim, tk.END, iid=f"{nim}|avg", 
-                                 text="   Rata-rata", values=("", f"{avg:.2f}"),
-                                 tags=("avg",))
+                avg = sum(float(score) for _, score in nilai) / len(nilai)
+                rata_str = f"{avg:.2f}"
+            else:
+                rata_str = "-"
+
+            self.tree.insert("", tk.END, iid=nim, text=nama,
+                            values=(nim, rata_str, email, kontak),
+                            open=nim in opened)
+
+            if nilai:
+                for matkul, score in nilai:
+                    self.tree.insert(nim, tk.END, iid=f"{nim}|{matkul}",
+                                    text="    " + matkul,
+                                    values=("", f"{float(score):g}"))
+                self.tree.insert(nim, tk.END, iid=f"{nim}|avg",
+                                text="   Rata-rata", values=("", rata_str),
+                                tags=("avg",))
                 
     def on_click(self, event):
         item = self.tree.identify_row(event.y)
