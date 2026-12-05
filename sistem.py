@@ -208,6 +208,7 @@ class Sistem:
             v.set("")
         self.gender.set("Pilih")
         self.fakultas.set("Pilih")
+        self.matkul_var.set("Pilih")
         
     def fill(self, nim):
         row = self.cursor.execute("SELECT * FROM mahasiswa WHERE nim=?", 
