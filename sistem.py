@@ -2,7 +2,10 @@ import sqlite3
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-MATKUL = ["Kalkulus", "Fisika", "Kimia", "Pemrograman", "Basis Data"]
+MATKUL = ["Pilih", "Kalkulus", "Fisika", "Kimia", "Pemrograman", "Basis Data"]
+FAKULTAS = ["Pilih", "Teknik", "Ekonomi dan  Bisnis", "Hukum", "Kedokteran", "Ilmu Budaya",
+            "Ilmu Sosial dan Ilmu Politik", "Kesehatan Masyarakat", "Perikanan dan Ilmu Kelautan",
+            "Peternakan dan Pertanian", "Psikologi", "Sains dan Matematika", "Vokasi", "Pasca Sarjana"]
 
 class Sistem:
     def __init__(self,root):
@@ -29,7 +32,7 @@ class Sistem:
         self.prodi = tk.StringVar()
         self.nilai = tk.StringVar()
         self.cari = tk.StringVar()
-        self.matkul_var = tk.StringVar()
+        self.matkul_var = tk.StringVar(value="Pilih")
         
     def init_db(self):
         self.conn = sqlite3.connect("data.db")
@@ -88,9 +91,7 @@ class Sistem:
         label("Kota", 273, 68)
         entry(self.kota, 360, 70, 150)
         label("Fakultas", 273, 98)
-        ttk.Combobox(self.root, textvariable=self.fakultas, values=("Pilih", "Teknik", "Ekonomi dan  Bisnis", "Hukum", "Kedokteran", "Ilmu Budaya",
-                                                                    "Ilmu Sosial dan Ilmu Politik", "Kesehatan Masyarakat", "Perikanan dan Ilmu Kelautan",
-                                                                    "Peternakan dan Pertanian", "Psikologi", "Sains dan Matematika", "Vokasi", "Pasca Sarjana"), state="readonly",
+        ttk.Combobox(self.root, textvariable=self.fakultas, values=FAKULTAS, state="readonly",
             font=("Arial", 10, "bold"), justify="center").place(x=360, y=100, width=150, height=22)
         label("Prodi", 273, 128)
         entry(self.prodi, 360, 130, 150)
@@ -117,7 +118,7 @@ class Sistem:
         
         # Panel Kanan: Input Nilai
         label("Mata Kuliah", 541, 98)
-        ttk.Combobox(self.root, textvariable=self.matkul_var, values=MATKUL
+        ttk.Combobox(self.root, textvariable=self.matkul_var, values=MATKUL, state="readonly", justify="center"
                     ).place(x=542, y=118, width=170, height=22)
         label("Nilai", 725, 98)
         entry(self.nilai, 725, 118, 60)
@@ -203,10 +204,10 @@ class Sistem:
             
     def reset(self):
         for v in [self.nim, self.nama, self.email, self.gender, self.kontak, 
-                  self.kota, self.fakultas, self.prodi, self.cari, self.matkul_var, 
-                  self.nilai]:
+                  self.kota, self.prodi, self.cari, self.matkul_var, self.nilai]:
             v.set("")
         self.gender.set("Pilih")
+        self.fakultas.set("Pilih")
         
     def fill(self, nim):
         row = self.cursor.execute("SELECT * FROM mahasiswa WHERE nim=?", 
